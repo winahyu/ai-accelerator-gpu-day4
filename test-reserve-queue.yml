@@ -1,0 +1,80 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: reserved-capacity-team-a-
+  namespace: reserved-team-a
+  labels:
+    kueue.x-k8s.io/queue-name: reserved-team-a
+spec:
+  template:
+    spec:
+      containers:
+      - name: sleeper
+        image: registry.access.redhat.com/ubi9/ubi:latest
+        command: ["/bin/sleep"]
+        args: ["300"] # 5 minutes
+        resources:
+          limits:
+            nvidia.com/gpu: 1
+          requests:
+            nvidia.com/gpu: 1
+      restartPolicy: Never
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+  backoffLimit: 4
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: reserved-capacity-team-b-
+  namespace: reserved-team-b
+  labels:
+    kueue.x-k8s.io/queue-name: reserved-team-b
+spec:
+  template:
+    spec:
+      containers:
+      - name: sleeper
+        image: registry.access.redhat.com/ubi9/ubi:latest
+        command: ["/bin/sleep"]
+        args: ["300"] # 5 minutes
+        resources:
+          limits:
+            nvidia.com/gpu: 1
+          requests:
+            nvidia.com/gpu: 1
+      restartPolicy: Never
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+  backoffLimit: 4
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: on-demand-team-a-
+  namespace: on-demand-team-a
+  labels:
+    kueue.x-k8s.io/queue-name: on-demand-team-a
+spec:
+  template:
+    spec:
+      containers:
+      - name: sleeper
+        image: registry.access.redhat.com/ubi9/ubi:latest
+        command: ["/bin/sleep"]
+        args: ["300"] # 5 minutes
+        resources:
+          limits:
+            nvidia.com/gpu: 1
+          requests:
+            nvidia.com/gpu: 1
+      restartPolicy: Never
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+  backoffLimit: 4

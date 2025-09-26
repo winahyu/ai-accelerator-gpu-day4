@@ -1,0 +1,231 @@
+Name:         raycluster-raycluster-dev-2ffe7
+Namespace:    team-b
+Labels:       kueue.x-k8s.io/job-uid=82446002-6fee-489c-bf1f-90fd37fe2ca1
+Annotations:  <none>
+API Version:  kueue.x-k8s.io/v1beta1
+Kind:         Workload
+Metadata:
+  Creation Timestamp:  2025-09-26T17:34:09Z
+  Finalizers:
+    kueue.x-k8s.io/resource-in-use
+  Generation:  1
+  Owner References:
+    API Version:           ray.io/v1
+    Block Owner Deletion:  true
+    Controller:            true
+    Kind:                  RayCluster
+    Name:                  raycluster-dev
+    UID:                   82446002-6fee-489c-bf1f-90fd37fe2ca1
+  Resource Version:        282483
+  UID:                     af8dbcc3-4dd3-42c4-9ca3-cbbc844918d0
+Spec:
+  Active:  true
+  Pod Sets:
+    Count:  1
+    Name:   head
+    Template:
+      Metadata:
+      Spec:
+        Containers:
+          Env:
+            Name:  MY_POD_IP
+            Value From:
+              Field Ref:
+                Field Path:  status.podIP
+            Name:            RAY_USE_TLS
+            Value:           1
+            Name:            RAY_TLS_SERVER_CERT
+            Value:           /home/ray/workspace/tls/server.crt
+            Name:            RAY_TLS_SERVER_KEY
+            Value:           /home/ray/workspace/tls/server.key
+            Name:            RAY_TLS_CA_CERT
+            Value:           /home/ray/workspace/tls/ca.crt
+          Image:             quay.io/project-codeflare/ray:2.20.0-py39-cu118
+          Name:              ray-head
+          Resources:
+            Limits:
+              Cpu:     2
+              Memory:  3G
+            Requests:
+              Cpu:     2
+              Memory:  3G
+          Volume Mounts:
+            Mount Path:  /home/ray/workspace/ca
+            Name:        ca-vol
+            Read Only:   true
+            Mount Path:  /home/ray/workspace/tls
+            Name:        server-cert
+          Args:
+            --https-address=:8443
+            --provider=openshift
+            --openshift-service-account=raycluster-dev-oauth-proxy-d1efdd28
+            --upstream=http://localhost:8265
+            --tls-cert=/etc/tls/private/tls.crt
+            --tls-key=/etc/tls/private/tls.key
+            --cookie-secret=$(COOKIE_SECRET)
+            --openshift-delegate-urls={"/":{"resource":"pods","namespace":"team-b","verb":"get"}}
+          Env:
+            Name:  COOKIE_SECRET
+            Value From:
+              Secret Key Ref:
+                Key:   cookie_secret
+                Name:  raycluster-dev-oauth-config-27b5ad6c
+          Image:       registry.redhat.io/openshift4/ose-oauth-proxy@sha256:1ea6a01bf3e63cdcf125c6064cbd4a4a270deaf0f157b3eabb78f60556840366
+          Name:        oauth-proxy
+          Ports:
+            Container Port:  8443
+            Name:            oauth-proxy
+            Protocol:        TCP
+          Resources:
+          Volume Mounts:
+            Mount Path:  /etc/tls/private
+            Name:        proxy-tls-secret
+            Read Only:   true
+        Init Containers:
+          Command:
+            sh
+            -c
+            cd /home/ray/workspace/tls && openssl req -nodes -newkey rsa:2048 -keyout server.key -out server.csr -subj '/CN=ray-head' && printf "authorityKeyIdentifier=keyid,issuer\nbasicConstraints=CA:FALSE\nsubjectAltName = @alt_names\n[alt_names]\nDNS.1 = 127.0.0.1\nDNS.2 = localhost\nDNS.3 = ${FQ_RAY_IP}\nDNS.4 = $(awk 'END{print $1}' /etc/hosts)\nDNS.5 = rayclient-raycluster-dev-team-b.apps.cluster-mvrsg.mvrsg.sandbox1753.opentlc.com\nDNS.6 = raycluster-dev-head-svc.team-b.svc">./domain.ext && cp /home/ray/workspace/ca/* . && openssl x509 -req -CA ca.crt -CAkey ca.key -in server.csr -out server.crt -days 365 -CAcreateserial -extfile domain.ext
+          Image:  registry.redhat.io/ubi9@sha256:770cf07083e1c85ae69c25181a205b7cdef63c11b794c89b3b487d4670b4c328
+          Name:   create-cert
+          Resources:
+          Volume Mounts:
+            Mount Path:        /home/ray/workspace/ca
+            Name:              ca-vol
+            Read Only:         true
+            Mount Path:        /home/ray/workspace/tls
+            Name:              server-cert
+        Service Account Name:  raycluster-dev-oauth-proxy-d1efdd28
+        Volumes:
+          Name:  proxy-tls-secret
+          Secret:
+            Secret Name:  raycluster-dev-proxy-tls-secret-15d6b50c
+          Name:           ca-vol
+          Secret:
+            Secret Name:  raycluster-dev-ca-secret-bc2ba469
+          Empty Dir:
+          Name:  server-cert
+    Count:       1
+    Name:        worker-group
+    Template:
+      Metadata:
+      Spec:
+        Containers:
+          Env:
+            Name:  MY_POD_IP
+            Value From:
+              Field Ref:
+                Field Path:  status.podIP
+            Name:            RAY_USE_TLS
+            Value:           1
+            Name:            RAY_TLS_SERVER_CERT
+            Value:           /home/ray/workspace/tls/server.crt
+            Name:            RAY_TLS_SERVER_KEY
+            Value:           /home/ray/workspace/tls/server.key
+            Name:            RAY_TLS_CA_CERT
+            Value:           /home/ray/workspace/tls/ca.crt
+          Image:             quay.io/project-codeflare/ray:2.20.0-py39-cu118
+          Name:              machine-learning
+          Resources:
+            Limits:
+              Cpu:     2
+              Memory:  3G
+            Requests:
+              Cpu:     2
+              Memory:  3G
+          Volume Mounts:
+            Mount Path:  /home/ray/workspace/ca
+            Name:        ca-vol
+            Read Only:   true
+            Mount Path:  /home/ray/workspace/tls
+            Name:        server-cert
+        Init Containers:
+          Command:
+            sh
+            -c
+            cd /home/ray/workspace/tls && openssl req -nodes -newkey rsa:2048 -keyout server.key -out server.csr -subj '/CN=ray-head' && printf "authorityKeyIdentifier=keyid,issuer\nbasicConstraints=CA:FALSE\nsubjectAltName = @alt_names\n[alt_names]\nDNS.1 = 127.0.0.1\nDNS.2 = localhost\nDNS.3 = ${FQ_RAY_IP}\nDNS.4 = $(awk 'END{print $1}' /etc/hosts)">./domain.ext && cp /home/ray/workspace/ca/* . && openssl x509 -req -CA ca.crt -CAkey ca.key -in server.csr -out server.crt -days 365 -CAcreateserial -extfile domain.ext
+          Image:  registry.redhat.io/ubi9@sha256:770cf07083e1c85ae69c25181a205b7cdef63c11b794c89b3b487d4670b4c328
+          Name:   create-cert
+          Resources:
+          Volume Mounts:
+            Mount Path:  /home/ray/workspace/ca
+            Name:        ca-vol
+            Read Only:   true
+            Mount Path:  /home/ray/workspace/tls
+            Name:        server-cert
+        Volumes:
+          Name:  ca-vol
+          Secret:
+            Secret Name:  raycluster-dev-ca-secret-bc2ba469
+          Empty Dir:
+          Name:           server-cert
+  Priority:               100
+  Priority Class Name:    dev-priority
+  Priority Class Source:  kueue.x-k8s.io/workloadpriorityclass
+  Queue Name:             local-queue
+Status:
+  Accumulated Past Exexcution Time Seconds:  349
+  Admission:
+    Cluster Queue:  team-b-cq
+    Pod Set Assignments:
+      Count:  1
+      Flavors:
+        Cpu:     default-flavor
+        Memory:  default-flavor
+      Name:      head
+      Resource Usage:
+        Cpu:     2
+        Memory:  3000000000
+      Count:     1
+      Flavors:
+        Cpu:     default-flavor
+        Memory:  default-flavor
+      Name:      worker-group
+      Resource Usage:
+        Cpu:     2
+        Memory:  3000000000
+  Conditions:
+    Last Transition Time:  2025-09-26T17:42:27Z
+    Message:               Quota reserved in ClusterQueue team-b-cq
+    Observed Generation:   1
+    Reason:                QuotaReserved
+    Status:                True
+    Type:                  QuotaReserved
+    Last Transition Time:  2025-09-26T17:42:27Z
+    Message:               Previously: Preempted to accommodate a workload (UID: 83907601-06b4-403c-9976-af725218fb63, JobUID: ff8f91e1-29e3-466a-b1d6-140640d5586b) due to reclamation within the cohort while borrowing
+    Observed Generation:   1
+    Reason:                QuotaReserved
+    Status:                False
+    Type:                  Evicted
+    Last Transition Time:  2025-09-26T17:42:27Z
+    Message:               The workload is admitted
+    Observed Generation:   1
+    Reason:                Admitted
+    Status:                True
+    Type:                  Admitted
+    Last Transition Time:  2025-09-26T17:42:27Z
+    Message:               Previously: Preempted to accommodate a workload (UID: 83907601-06b4-403c-9976-af725218fb63, JobUID: ff8f91e1-29e3-466a-b1d6-140640d5586b) due to reclamation within the cohort while borrowing
+    Reason:                QuotaReserved
+    Status:                False
+    Type:                  Preempted
+    Last Transition Time:  2025-09-26T17:39:58Z
+    Message:               Preempted to accommodate a workload (UID: 83907601-06b4-403c-9976-af725218fb63, JobUID: ff8f91e1-29e3-466a-b1d6-140640d5586b) due to reclamation within the cohort while borrowing
+    Observed Generation:   1
+    Reason:                Preempted
+    Status:                True
+    Type:                  Requeued
+Events:
+  Type     Reason         Age                  From             Message
+  ----     ------         ----                 ----             -------
+  ----     ------         ----   ----             -------
+  Normal   QuotaReserved  7m26s  kueue-admission  Quota reserved in ClusterQueue team-b-cq, wait time since queued was 1s
+  Normal   Admitted       7m26s  kueue-admission  Admitted by ClusterQueue team-b-cq, wait time since reservation was 0s
+  Normal   Preempted      2m11s  kueue-admission  Preempted to accommodate a workload (UID: 83907601-06b4-403c-9976-af725218fb63, JobUID: ff8f91e1-29e3-466a-b1d6-140640d5586b) due to reclamation within the cohort while borrowing
+  Warning  Pending        98s    kueue-admission  Workload no longer fits after processing another workload
+  Warning  Pending        98s    kueue-admission  couldn't assign flavors to pod set worker-group: insufficient unused quota for cpu in flavor default-flavor, 2 more needed
+  Normal   QuotaReserved  11m                  kueue-admission  Quota reserved in ClusterQueue team-b-cq, wait time since queued was 1s
+  Normal   Preempted      5m48s                kueue-admission  Preempted to accommodate a workload (UID: 83907601-06b4-403c-9976-af725218fb63, JobUID: ff8f91e1-29e3-466a-b1d6-140640d5586b) due to reclamation within the cohort while borrowing
+  Warning  Pending        5m15s                kueue-admission  Workload no longer fits after processing another workload
+  Warning  Pending        5m15s                kueue-admission  couldn't assign flavors to pod set worker-group: insufficient unused quota for cpu in flavor default-flavor, 2 more needed
+  Normal   Admitted       2m45s (x2 over 11m)  kueue-admission  Admitted by ClusterQueue team-b-cq, wait time since reservation was 0s
+  Normal   QuotaReserved  2m45s                kueue-admission  Quota reserved in ClusterQueue team-b-cq, wait time since queued was 150s
